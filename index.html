@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard สรุปเงินเดือน - มีนาคม 2569</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sarabun', Arial, sans-serif;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    min-height: 100vh;
+    color: #e0e0e0;
+    padding: 20px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 25px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 5px;
+  }
+  .header .subtitle {
+    font-size: 16px;
+    color: #8e8ea0;
+  }
+  .header .company {
+    font-size: 18px;
+    color: #a0a0c0;
+    margin-bottom: 4px;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+  }
+  .kpi-card .label {
+    font-size: 13px;
+    color: #8e8ea0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .kpi-card .value {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .kpi-card .sub {
+    font-size: 12px;
+    color: #6e6e8e;
+  }
+  .blue .value { color: #00d2ff; }
+  .green .value { color: #00e676; }
+  .orange .value { color: #ff9800; }
+  .red .value { color: #ff5252; }
+  .purple .value { color: #bb86fc; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 22px;
+    border: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+  }
+  .card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #c0c0e0;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .chart-container {
+    position: relative;
+    height: 280px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    background: rgba(0,210,255,0.1);
+    color: #00d2ff;
+    padding: 10px 8px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 10px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    white-space: nowrap;
+  }
+  tbody tr:hover {
+    background: rgba(255,255,255,0.04);
+  }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .positive { color: #00e676; }
+  .negative { color: #ff5252; }
+  .highlight-row { background: rgba(0,210,255,0.05); font-weight: 600; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-arch { background: rgba(0,210,255,0.15); color: #00d2ff; }
+  .badge-senior { background: rgba(187,134,252,0.15); color: #bb86fc; }
+  .badge-admin { background: rgba(255,152,0,0.15); color: #ff9800; }
+
+  .leave-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .leave-bar .name { width: 130px; font-size: 12px; text-align: right; color: #a0a0c0; }
+  .leave-track {
+    flex: 1;
+    height: 20px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+  .leave-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.8s ease;
+  }
+  .leave-bar .num-label { width: 50px; font-size: 11px; color: #8e8ea0; }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #c0c0e0;
+    margin: 30px 0 16px 0;
+    padding-left: 12px;
+    border-left: 3px solid #00d2ff;
+  }
+
+  .full-width { grid-column: 1 / -1; }
+
+  .compare-arrow { font-size: 11px; margin-left: 6px; }
+  .compare-up { color: #00e676; }
+  .compare-down { color: #ff5252; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="company">บริษัท นอร์มอลแพรคทีส จำกัด</div>
+  <h1>Dashboard สรุปเงินเดือน</h1>
+  <div class="subtitle">รอบเงินเดือน: 01 - 30 มีนาคม 2569</div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-row">
+  <div class="kpi-card blue">
+    <div class="label">พนักงานทั้งหมด</div>
+    <div class="value">4 คน</div>
+    <div class="sub">เดือนก่อน: 5 คน <span class="compare-arrow compare-down">▼ 1</span></div>
+  </div>
+  <div class="kpi-card green">
+    <div class="label">รวมเงินได้ทั้งหมด</div>
+    <div class="value">฿129,674.89</div>
+    <div class="sub">เดือนก่อน: ฿119,285.36 <span class="compare-arrow compare-up">▲ +8.7%</span></div>
+  </div>
+  <div class="kpi-card orange">
+    <div class="label">รวมเงินหักทั้งหมด</div>
+    <div class="value">฿3,667.84</div>
+    <div class="sub">เดือนก่อน: ฿3,412.28 <span class="compare-arrow compare-down">▲ +7.5%</span></div>
+  </div>
+  <div class="kpi-card green">
+    <div class="label">รายได้สุทธิรวม</div>
+    <div class="value">฿126,007.05</div>
+    <div class="sub">เดือนก่อน: ฿115,873.09 <span class="compare-arrow compare-up">▲ +8.8%</span></div>
+  </div>
+  <div class="kpi-card purple">
+    <div class="label">เงินเดือนเฉลี่ย/คน</div>
+    <div class="value">฿24,970.82</div>
+    <div class="sub">ฐานเงินเดือนเฉลี่ย (ไม่รวม OT)</div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2">
+  <div class="card">
+    <h3>สัดส่วนเงินได้แต่ละประเภท</h3>
+    <div class="chart-container"><canvas id="incomeBreakdown"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>เปรียบเทียบรายได้สุทธิ (กุมภาพันธ์ vs มีนาคม)</h3>
+    <div class="chart-container"><canvas id="compareChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>สัดส่วนเงินหัก</h3>
+    <div class="chart-container"><canvas id="deductionChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>รายได้สุทธิรายบุคคล (มีนาคม)</h3>
+    <div class="chart-container"><canvas id="netPerPerson"></canvas></div>
+  </div>
+</div>
+
+<!-- Detail Table -->
+<div class="section-title">รายละเอียดเงินเดือนประจำเดือนมีนาคม 2569</div>
+<div class="card" style="overflow-x:auto; margin-bottom: 24px;">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>ชื่อ - นามสกุล</th>
+        <th>ตำแหน่ง</th>
+        <th class="num">เงินเดือน</th>
+        <th class="num">ค่าล่วงเวลา</th>
+        <th class="num">ค่าเดินทาง</th>
+        <th class="num">เงินได้อื่นๆ</th>
+        <th class="num">รวมเงินได้</th>
+        <th class="num">ประกันสังคม</th>
+        <th class="num">ภาษีเงินได้</th>
+        <th class="num">รวมเงินหัก</th>
+        <th class="num" style="color:#00e676;">รายได้สุทธิ</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>นายอภิสิทธิ์ พูลเขตนคร</td>
+        <td><span class="badge badge-arch">Architect</span></td>
+        <td class="num">19,000.00</td>
+        <td class="num">3,517.38</td>
+        <td class="num">0.00</td>
+        <td class="num">6,500.00</td>
+        <td class="num">29,017.38</td>
+        <td class="num negative">875.00</td>
+        <td class="num">0.00</td>
+        <td class="num negative">875.00</td>
+        <td class="num positive" style="font-weight:700;">28,142.38</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>นายบุญขวัญ แซ่ตั้ง</td>
+        <td><span class="badge badge-senior">Senior Architect</span></td>
+        <td class="num">42,000.00</td>
+        <td class="num">6,263.25</td>
+        <td class="num">1,633.00</td>
+        <td class="num">0.00</td>
+        <td class="num">49,896.25</td>
+        <td class="num negative">875.00</td>
+        <td class="num negative">395.00</td>
+        <td class="num negative">1,270.00</td>
+        <td class="num positive" style="font-weight:700;">48,626.25</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>นายชัยสิทธิ์ ใจกล้า</td>
+        <td><span class="badge badge-arch">Architect</span></td>
+        <td class="num">24,000.00</td>
+        <td class="num">1,728.00</td>
+        <td class="num">8,150.00</td>
+        <td class="num">0.00</td>
+        <td class="num">33,878.00</td>
+        <td class="num">0.00</td>
+        <td class="num negative">1,016.34</td>
+        <td class="num negative">1,016.34</td>
+        <td class="num positive" style="font-weight:700;">32,861.66</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>นางสาวเพียงฟ้า วิธานติรวัฒน์</td>
+        <td><span class="badge badge-admin">Admin Officer</span></td>
+        <td class="num">14,883.26</td>
+        <td class="num">0.00</td>
+        <td class="num">0.00</td>
+        <td class="num">2,000.00</td>
+        <td class="num">16,883.26</td>
+        <td class="num">0.00</td>
+        <td class="num negative">506.50</td>
+        <td class="num negative">506.50</td>
+        <td class="num positive" style="font-weight:700;">16,376.76</td>
+      </tr>
+      <tr class="highlight-row">
+        <td></td>
+        <td><strong>รวมทั้งสิ้น</strong></td>
+        <td></td>
+        <td class="num">99,883.26</td>
+        <td class="num">11,508.63</td>
+        <td class="num">9,783.00</td>
+        <td class="num">8,500.00</td>
+        <td class="num">129,674.89</td>
+        <td class="num negative">1,750.00</td>
+        <td class="num negative">1,917.84</td>
+        <td class="num negative">3,667.84</td>
+        <td class="num positive" style="font-weight:700;">126,007.05</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Cumulative YTD -->
+<div class="section-title">ยอดสะสมตั้งแต่ต้นปี (มกราคม - มีนาคม 2569)</div>
+<div class="card" style="overflow-x:auto; margin-bottom: 24px;">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>ชื่อ - นามสกุล</th>
+        <th>ตำแหน่ง</th>
+        <th class="num">เงินเดือนสะสม</th>
+        <th class="num">ค่าล่วงเวลาสะสม</th>
+        <th class="num">ค่าเดินทางสะสม</th>
+        <th class="num">เงินได้อื่นๆสะสม</th>
+        <th class="num">ประกันสังคมสะสม</th>
+        <th class="num">ภาษีสะสม</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td><td>นายอภิสิทธิ์ พูลเขตนคร</td>
+        <td><span class="badge badge-arch">Architect</span></td>
+        <td class="num">57,000.00</td><td class="num">5,336.63</td><td class="num">0.00</td><td class="num">19,500.00</td><td class="num negative">2,625.00</td><td class="num">0.00</td>
+      </tr>
+      <tr>
+        <td>2</td><td>นายบุญขวัญ แซ่ตั้ง</td>
+        <td><span class="badge badge-senior">Senior Architect</span></td>
+        <td class="num">126,000.00</td><td class="num">15,023.74</td><td class="num">8,650.50</td><td class="num">0.00</td><td class="num negative">2,625.00</td><td class="num negative">1,185.00</td>
+      </tr>
+      <tr>
+        <td>3</td><td>นายชัยสิทธิ์ ใจกล้า</td>
+        <td><span class="badge badge-arch">Architect</span></td>
+        <td class="num">39,200.00</td><td class="num">4,713.00</td><td class="num">8,244.50</td><td class="num">0.00</td><td class="num">0.00</td><td class="num negative">1,564.73</td>
+      </tr>
+      <tr>
+        <td>4</td><td>นางสาวเพียงฟ้า วิธานติรวัฒน์</td>
+        <td><span class="badge badge-admin">Admin Officer</span></td>
+        <td class="num">12,033.27</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">2,000.00</td><td class="num">0.00</td><td class="num negative">506.50</td>
+      </tr>
+      <tr class="highlight-row">
+        <td></td><td><strong>รวมทั้งสิ้น</strong></td><td></td>
+        <td class="num">234,233.27</td><td class="num">25,073.37</td><td class="num">16,895.00</td><td class="num">21,500.00</td><td class="num negative">5,250.00</td><td class="num negative">3,256.22</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Leave Summary -->
+<div class="section-title">สรุปวันลาสะสม (มีนาคม 2569)</div>
+<div class="grid-2" style="margin-bottom: 30px;">
+  <div class="card">
+    <h3>ลาป่วย (สิทธิ 30 วัน/ปี)</h3>
+    <div style="margin-top: 10px;">
+      <div class="leave-bar"><div class="name">อภิสิทธิ์</div><div class="leave-track"><div class="leave-fill" style="width:5%;background:linear-gradient(90deg,#ff5252,#ff867c);"></div></div><div class="num-label">1.5 / 30</div></div>
+      <div class="leave-bar"><div class="name">บุญขวัญ</div><div class="leave-track"><div class="leave-fill" style="width:0%;background:linear-gradient(90deg,#ff5252,#ff867c);"></div></div><div class="num-label">0 / 30</div></div>
+      <div class="leave-bar"><div class="name">ชัยสิทธิ์</div><div class="leave-track"><div class="leave-fill" style="width:0%;background:linear-gradient(90deg,#ff5252,#ff867c);"></div></div><div class="num-label">0 / 30</div></div>
+      <div class="leave-bar"><div class="name">เพียงฟ้า</div><div class="leave-track"><div class="leave-fill" style="width:0%;background:linear-gradient(90deg,#ff5252,#ff867c);"></div></div><div class="num-label">0 / 30</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>ลากิจ (สิทธิ 5 วัน/ปี)</h3>
+    <div style="margin-top: 10px;">
+      <div class="leave-bar"><div class="name">อภิสิทธิ์</div><div class="leave-track"><div class="leave-fill" style="width:90%;background:linear-gradient(90deg,#ff9800,#ffb74d);"></div></div><div class="num-label">4.5 / 5</div></div>
+      <div class="leave-bar"><div class="name">บุญขวัญ</div><div class="leave-track"><div class="leave-fill" style="width:80%;background:linear-gradient(90deg,#ff9800,#ffb74d);"></div></div><div class="num-label">4 / 5</div></div>
+      <div class="leave-bar"><div class="name">ชัยสิทธิ์</div><div class="leave-track"><div class="leave-fill" style="width:20%;background:linear-gradient(90deg,#ff9800,#ffb74d);"></div></div><div class="num-label">1 / 5</div></div>
+      <div class="leave-bar"><div class="name">เพียงฟ้า</div><div class="leave-track"><div class="leave-fill" style="width:0%;background:linear-gradient(90deg,#ff9800,#ffb74d);"></div></div><div class="num-label">0 / 5</div></div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center; padding: 20px; color: #6e6e8e; font-size: 12px;">
+  สร้างโดยระบบ Payroll Dashboard &bull; บริษัท นอร์มอลแพรคทีส จำกัด &bull; มีนาคม 2569
+</div>
+
+<script>
+const fmt = (n) => n.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+Chart.defaults.color = '#a0a0c0';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Sarabun', Arial, sans-serif";
+
+// 1. Income Breakdown Doughnut
+new Chart(document.getElementById('incomeBreakdown'), {
+  type: 'doughnut',
+  data: {
+    labels: ['เงินเดือน', 'ค่าล่วงเวลา', 'ค่าเดินทาง', 'เงินได้อื่นๆ'],
+    datasets: [{
+      data: [99883.26, 11508.625, 9783, 8500],
+      backgroundColor: ['#00d2ff', '#bb86fc', '#ff9800', '#00e676'],
+      borderWidth: 0,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '60%',
+    plugins: {
+      legend: { position: 'right', labels: { padding: 16, usePointStyle: true, font: { size: 13 } } },
+      tooltip: { callbacks: { label: (c) => `${c.label}: ฿${fmt(c.parsed)}  (${(c.parsed / 129674.885 * 100).toFixed(1)}%)` } }
+    }
+  }
+});
+
+// 2. Compare Feb vs Mar
+new Chart(document.getElementById('compareChart'), {
+  type: 'bar',
+  data: {
+    labels: ['อภิสิทธิ์', 'บุญขวัญ', 'ชัยสิทธิ์', 'เพียงฟ้า'],
+    datasets: [
+      {
+        label: 'กุมภาพันธ์',
+        data: [24625, 50272.86, 5007.625, 18236.485],
+        backgroundColor: 'rgba(0,210,255,0.3)',
+        borderColor: '#00d2ff',
+        borderWidth: 1,
+        borderRadius: 6
+      },
+      {
+        label: 'มีนาคม',
+        data: [28142.375, 48626.25, 32861.66, 16376.7622],
+        backgroundColor: 'rgba(187,134,252,0.3)',
+        borderColor: '#bb86fc',
+        borderWidth: 1,
+        borderRadius: 6
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { usePointStyle: true, font: { size: 12 } } },
+      tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ฿${fmt(c.parsed.y)}` } }
+    },
+    scales: {
+      y: { ticks: { callback: (v) => '฿' + (v/1000).toFixed(0) + 'k' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// 3. Deduction Breakdown
+new Chart(document.getElementById('deductionChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['ประกันสังคม', 'ภาษีเงินได้'],
+    datasets: [{
+      data: [1750, 1917.84],
+      backgroundColor: ['#ff5252', '#ff9800'],
+      borderWidth: 0,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '60%',
+    plugins: {
+      legend: { position: 'right', labels: { padding: 16, usePointStyle: true, font: { size: 13 } } },
+      tooltip: { callbacks: { label: (c) => `${c.label}: ฿${fmt(c.parsed)}  (${(c.parsed / 3667.84 * 100).toFixed(1)}%)` } }
+    }
+  }
+});
+
+// 4. Net Income Per Person
+new Chart(document.getElementById('netPerPerson'), {
+  type: 'bar',
+  data: {
+    labels: ['บุญขวัญ', 'ชัยสิทธิ์', 'อภิสิทธิ์', 'เพียงฟ้า'],
+    datasets: [{
+      label: 'รายได้สุทธิ',
+      data: [48626.25, 32861.66, 28142.375, 16376.7622],
+      backgroundColor: ['rgba(187,134,252,0.4)', 'rgba(0,210,255,0.4)', 'rgba(0,230,118,0.4)', 'rgba(255,152,0,0.4)'],
+      borderColor: ['#bb86fc', '#00d2ff', '#00e676', '#ff9800'],
+      borderWidth: 1,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (c) => `฿${fmt(c.parsed.x)}` } }
+    },
+    scales: {
+      x: { ticks: { callback: (v) => '฿' + (v/1000).toFixed(0) + 'k' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+</script>
+</body>
+</html>
